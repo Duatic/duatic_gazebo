@@ -22,6 +22,7 @@
 # POSSIBILITY OF SUCH DAMAGE.
 
 import numpy as np
+from PIL import Image
 import pytest
 from sdf_to_map import FREE, OCCUPIED, rasterize, slice_world
 import trimesh
@@ -105,7 +106,7 @@ def test_slice_world_misses_geometry_above_the_plane(tmp_path):
 
 def test_rasterize_frames_segments_with_margin():
     segments = np.array([[[0.02, 0.02], [0.98, 0.02]], [[0.98, 0.02], [0.98, 0.98]]])
-    image, origin = rasterize(segments, 0.1)
+    image, origin = rasterize(segments, 0.1, seed=(0.5, 0.5))
     assert origin == (-0.5, -0.5)
     assert image.size == (20, 20)
     pixels = np.array(image)
@@ -116,4 +117,69 @@ def test_rasterize_frames_segments_with_margin():
 
 def test_rasterize_rejects_empty_slice():
     with pytest.raises(ValueError):
-        rasterize(np.empty((0, 2, 2)), 0.05)
+        rasterize(np.empty((0, 2, 2)), 0.05, seed=(0.0, 0.0))
+
+
+def section(*meshes: trimesh.Trimesh) -> np.ndarray:
+    """Cut meshes standing on the ground at z = 0.25.
+
+    :param meshes: Meshes in world frame, in metres.
+    :returns: Their cross-section segments as an (n, 2, 2) array of xy endpoints in metres.
+    """
+    return np.concatenate(
+        [trimesh.intersections.mesh_plane(m, [0, 0, 1], [0, 0, 0.25])[:, :, :2] for m in meshes]
+    )
+
+
+def wall(size: list[float], center: list[float]) -> trimesh.Trimesh:
+    """Make a 1 m tall box standing on the ground.
+
+    :param size: xy extent in metres.
+    :param center: xy of its centre in metres.
+    :returns: The box mesh.
+    """
+    return trimesh.creation.box([*size, 1.0]).apply_translation([*center, 0.5])
+
+
+def occupied_along_x(image: Image.Image, origin: tuple[float, float], y: float) -> np.ndarray:
+    """List the cell centres occupied on the 0.05 m map row through a given y.
+
+    :param image: Map image as from ``rasterize`` at 0.05 m resolution.
+    :param origin: xy of the image's lower-left corner in metres.
+    :param y: y of the row in metres.
+    :returns: x of each occupied cell centre on that row, in metres, ascending.
+    """
+    row = np.array(image)[::-1][int((y - origin[1]) // 0.05)]
+    return np.round(np.flatnonzero(row == OCCUPIED) * 0.05 + origin[0] + 0.025, 3)
+
+
+def test_rasterize_keeps_only_the_faces_of_a_room_seen_from_inside():
+    room = [wall([4.2, 0.2], [0.01, 1.6]), wall([4.2, 0.2], [0.01, -1.6])]
+    room += [wall([0.2, 3.4], [2.01, 0]), wall([0.2, 3.4], [-1.99, 0])]
+    image, origin = rasterize(section(*room), 0.05, seed=(0.01, 0.01))
+    # Inner faces at x = -1.89 and 1.91; the outer faces and the wall cores are free.
+    np.testing.assert_allclose(occupied_along_x(image, origin, 0.01), [-1.875, 1.925])
+
+
+def test_rasterize_keeps_both_faces_of_a_free_standing_wall_and_frees_its_inside():
+    image, origin = rasterize(section(wall([0.4, 2.0], [0.01, 0.0])), 0.05, seed=(0.5, 0.0))
+    # Faces at x = -0.19 and 0.21.
+    np.testing.assert_allclose(occupied_along_x(image, origin, 0.01), [-0.175, 0.225])
+
+
+def test_rasterize_keeps_a_wall_thinner_than_a_cell():
+    image, origin = rasterize(section(wall([0.02, 2.0], [0.01, 0.0])), 0.05, seed=(0.3, 0.0))
+    np.testing.assert_allclose(occupied_along_x(image, origin, 0.01), [0.025])
+
+
+def test_rasterize_sees_a_ring_only_from_the_side_of_the_seed():
+    ring = trimesh.creation.annulus(r_min=1.0, r_max=1.2, height=1.0).apply_translation([0, 0, 0.5])
+    inside, origin = rasterize(section(ring), 0.05, seed=(0.01, 0.01))
+    assert (np.abs(occupied_along_x(inside, origin, 0.01)) < 1.05).all()
+    outside, origin = rasterize(section(ring), 0.05, seed=(1.5, 1.5))
+    assert (np.abs(occupied_along_x(outside, origin, 0.01)) > 1.15).all()
+
+
+def test_rasterize_rejects_a_seed_on_geometry():
+    with pytest.raises(ValueError):
+        rasterize(section(wall([0.02, 2.0], [0.01, 0.0])), 0.05, seed=(0.01, 0.0))
