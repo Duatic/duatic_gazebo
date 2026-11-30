@@ -32,7 +32,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 import trimesh
 
 # Scan plane of the DuaRover's lidar_center frame above the ground.
@@ -41,6 +41,8 @@ DEFAULT_RESOLUTION = 0.05
 MARGIN = 0.5
 OCCUPIED = 0
 FREE = 254
+# Marks free cells connected to the seed while rasterizing; never written to a map.
+REACHED = 127
 
 
 def parse_pose(text: str | None) -> np.ndarray:
@@ -190,13 +192,20 @@ def slice_world(world_path: Path, models_dir: Path, height: float) -> np.ndarray
     return np.concatenate([s[:, :, :2] for s in segments if len(s)] or [np.empty((0, 2, 2))])
 
 
-def rasterize(segments: np.ndarray, resolution: float) -> tuple[Image.Image, tuple[float, float]]:
-    """Draw slice segments as occupied cells on a free map framed around them.
+def rasterize(
+    segments: np.ndarray, resolution: float, seed: tuple[float, float]
+) -> tuple[Image.Image, tuple[float, float]]:
+    """Mark the slice outlines facing the space around a seed point as occupied on a free map.
+
+    Outline cells next to free space connected to the seed are occupied. Everything else is free,
+    including the inside of objects and the faces of walls turned away from the seed.
 
     :param segments: Array of shape (n, 2, 2) of xy endpoints in metres, as from :func:`slice_world`.
     :param resolution: Cell size in metres.
+    :param seed: xy in metres of a point in the space the robot moves in, such as its spawn pose.
     :returns: Greyscale image with row 0 at the largest y, and the xy of its lower-left corner in metres.
-    :raises ValueError: If there are no segments to frame the map around.
+    :raises ValueError: If there are no segments to frame the map around, or the seed lies outside
+        the map or on an outline.
     """
     if not len(segments):
         raise ValueError("no geometry crosses the slice height")
@@ -207,7 +216,17 @@ def rasterize(segments: np.ndarray, resolution: float) -> tuple[Image.Image, tup
     draw = ImageDraw.Draw(image)
     for start, end in (segments - origin) / resolution:
         draw.line([(start[0], height - start[1]), (end[0], height - end[1])], fill=OCCUPIED)
-    return image, (round(float(origin[0]), 3), round(float(origin[1]), 3))
+    column, row = np.floor((np.asarray(seed) - origin) / resolution).astype(int)
+    seed_pixel = (int(column), int(height - 1 - row))
+    inside = 0 <= column < width and 0 <= row < height
+    if not inside or image.getpixel(seed_pixel) != FREE:
+        raise ValueError(f"seed {seed} is outside the map or on geometry, pass a free point")
+    # 4-connected flood fill, which cannot leak through the 8-connected outlines.
+    ImageDraw.floodfill(image, seed_pixel, REACHED)
+    pixels = np.array(image)
+    reached = Image.fromarray(np.uint8(pixels == REACHED)).filter(ImageFilter.MaxFilter(3))
+    pixels[(np.array(reached) == 0) | (pixels != OCCUPIED)] = FREE
+    return Image.fromarray(pixels), (round(float(origin[0]), 3), round(float(origin[1]), 3))
 
 
 def write_map(
@@ -240,10 +259,19 @@ def main() -> None:
     parser.add_argument("worlds", nargs="+", type=Path, help="world .sdf files")
     parser.add_argument("--height", type=float, default=DEFAULT_HEIGHT, help="slice height in m")
     parser.add_argument("--resolution", type=float, default=DEFAULT_RESOLUTION, help="m per cell")
+    parser.add_argument(
+        "--seed",
+        type=float,
+        nargs=2,
+        default=(0.0, 0.0),
+        metavar=("X", "Y"),
+        help="free point the robot moves in, in m, used for every world given "
+        "(default: the spawn pose at the world origin)",
+    )
     args = parser.parse_args()
     for world in args.worlds:
         segments = slice_world(world, package_dir / "models", args.height)
-        image, origin = rasterize(segments, args.resolution)
+        image, origin = rasterize(segments, args.resolution, args.seed)
         write_map(image, origin, args.resolution, package_dir / "maps", world.stem)
         print(f"{world.stem}: {image.width}x{image.height} cells, origin {origin}")
 

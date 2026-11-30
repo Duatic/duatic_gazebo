@@ -141,7 +141,10 @@ and the map is silently wrong. Maps recorded at a real site are instance data an
 `/srv/duatic/maps`.
 
 `scripts/sdf_to_map.py` regenerates a world's map by slicing its visual geometry, which is
-what a simulated LIDAR renders (default height 0.25 m, override with `--height`).
+what a simulated LIDAR renders (default height 0.25 m, override with `--height`). Only outline
+cells next to free space connected to the spawn point are occupied; the inside of objects and
+the far side of closed walls stay free (default spawn point is the world origin, override with
+`--seed X Y`).
 
 ```bash
 python3 scripts/sdf_to_map.py worlds/warehouse.sdf
