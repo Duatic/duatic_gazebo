@@ -197,9 +197,6 @@ def rasterize(
 ) -> tuple[Image.Image, tuple[float, float]]:
     """Mark the slice outlines facing the space around a seed point as occupied on a free map.
 
-    Outline cells next to free space connected to the seed are occupied. Everything else is free,
-    including the inside of objects and the faces of walls turned away from the seed.
-
     :param segments: Array of shape (n, 2, 2) of xy endpoints in metres, as from :func:`slice_world`.
     :param resolution: Cell size in metres.
     :param seed: xy in metres of a point in the space the robot moves in, such as its spawn pose.
