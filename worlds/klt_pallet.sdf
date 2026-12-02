@@ -477,6 +477,36 @@
       </link>
     </model>
 
+    <!-- Right stack as one block, the footprint of the pallet and the height of its three layers, centred at y = -1.25 m: 0.05 m between the pallets. -->
+    <model name="stack_right">
+      <static>true</static>
+      <pose>1.49425 -1.25 0.4875 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry><box><size>1.0 1.2 0.975</size></box></geometry>
+          <material><ambient>0.0 0.3 0.6 1</ambient><diffuse>0.0 0.3 0.6 1</diffuse></material>
+        </visual>
+        <collision name="collision">
+          <geometry><box><size>1.0 1.2 0.975</size></box></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <!-- Left stack as one block, the footprint of the pallet and the height of its three layers, centred at y = 1.45 m: 0.25 m between the pallets. -->
+    <model name="stack_left">
+      <static>true</static>
+      <pose>1.49425 1.45 0.4875 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry><box><size>1.0 1.2 0.975</size></box></geometry>
+          <material><ambient>0.0 0.3 0.6 1</ambient><diffuse>0.0 0.3 0.6 1</diffuse></material>
+        </visual>
+        <collision name="collision">
+          <geometry><box><size>1.0 1.2 0.975</size></box></geometry>
+        </collision>
+      </link>
+    </model>
+
     <light name="light_room" type="point">
       <pose>0 0 6 0 0 0</pose>
       <diffuse>0.5 0.5 0.5 1</diffuse>
