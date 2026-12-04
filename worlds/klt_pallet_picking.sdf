@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <sdf version="1.11">
-  <world name="klt_pallet">
+  <world name="klt_pallet_picking">
 
     <scene>
       <ambient>0.6 0.6 0.6 1</ambient>
