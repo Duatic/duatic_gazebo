@@ -1,0 +1,322 @@
+<?xml version="1.0"?>
+<sdf version="1.11">
+  <world name="klt_rack_stocking">
+
+    <scene>
+      <ambient>0.6 0.6 0.6 1</ambient>
+    </scene>
+
+    <physics name="4ms" type="Bullet">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>250</real_time_update_rate>
+    </physics>
+
+    <!-- Plugins-->
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"></plugin>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"></plugin>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"></plugin>
+    <plugin filename="gz-sim-contact-system" name="gz::sim::systems::Contact"></plugin>
+
+    <!-- Sensor Plugins-->
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"></plugin>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <!-- Floor: 8.4m x 6.4m (8m x 6m interior + wall thickness) -->
+    <model name="floor">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>8.4 6.4</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.55 0.55 0.55 1</ambient>
+            <diffuse>0.55 0.55 0.55 1</diffuse>
+            <specular>0.1 0.1 0.1 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Walls: 8m (x) x 6m (y) interior, 0.3m tall (5 cm above the DXTR lidars), 0.2m thick -->
+    <model name="wall_north">
+      <static>true</static>
+      <pose>0 3.1 0.15 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>8.4 0.2 0.3</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>8.4 0.2 0.3</size></box></geometry>
+          <material>
+            <ambient>0.85 0.85 0.85 1</ambient>
+            <diffuse>0.85 0.85 0.85 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_south">
+      <static>true</static>
+      <pose>0 -3.1 0.15 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>8.4 0.2 0.3</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>8.4 0.2 0.3</size></box></geometry>
+          <material>
+            <ambient>0.85 0.85 0.85 1</ambient>
+            <diffuse>0.85 0.85 0.85 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_east">
+      <static>true</static>
+      <pose>4.1 0 0.15 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.2 6.0 0.3</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.2 6.0 0.3</size></box></geometry>
+          <material>
+            <ambient>0.85 0.85 0.85 1</ambient>
+            <diffuse>0.85 0.85 0.85 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_west">
+      <static>true</static>
+      <pose>-4.1 0 0.15 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.2 6.0 0.3</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.2 6.0 0.3</size></box></geometry>
+          <material>
+            <ambient>0.85 0.85 0.85 1</ambient>
+            <diffuse>0.85 0.85 0.85 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <!-- duatic_ai flow rack: its back, the high end of the lanes where boxes are loaded, faces the robot and its front
+         faces the north wall. The rack is centred on x = 1.435 m, the anchor of the shelf insertion tree. -->
+    <model name="shelf">
+      <static>true</static>
+      <pose>1.435 2.26 0 0 0 1.5708</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>model://flow_rack/flow_rack.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="frame">
+          <geometry><mesh><uri>model://flow_rack/flow_rack_frame.glb</uri></mesh></geometry>
+        </collision>
+        <!-- A stop at each lane end, as in the duatic_ai scene, so a box that rolls down a lane stays on the rack. -->
+        <visual name="stop_L1">
+          <pose>0.762 0 0.231 0 0 0</pose>
+          <geometry><box><size>0.02 1.264 0.06</size></box></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material>
+        </visual>
+        <collision name="stop_L1">
+          <pose>0.762 0 0.231 0 0 0</pose>
+          <geometry><box><size>0.02 1.264 0.06</size></box></geometry>
+        </collision>
+        <visual name="stop_L2">
+          <pose>0.760 0 0.711 0 0 0</pose>
+          <geometry><box><size>0.02 1.264 0.06</size></box></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material>
+        </visual>
+        <collision name="stop_L2">
+          <pose>0.760 0 0.711 0 0 0</pose>
+          <geometry><box><size>0.02 1.264 0.06</size></box></geometry>
+        </collision>
+        <visual name="stop_L3">
+          <pose>0.598 0 1.100 0 0 0</pose>
+          <geometry><box><size>0.02 1.264 0.06</size></box></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material>
+        </visual>
+        <collision name="stop_L3">
+          <pose>0.598 0 1.100 0 0 0</pose>
+          <geometry><box><size>0.02 1.264 0.06</size></box></geometry>
+        </collision>
+        <visual name="stop_L4">
+          <pose>0.405 0 1.498 0 0 0</pose>
+          <geometry><box><size>0.02 1.264 0.06</size></box></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material>
+        </visual>
+        <collision name="stop_L4">
+          <pose>0.405 0 1.498 0 0 0</pose>
+          <geometry><box><size>0.02 1.264 0.06</size></box></geometry>
+        </collision>
+      </link>
+      <!-- The rollers turn on the real rack, so a box on them runs down the lane: one thin sloped box per roller track, at the
+           height of the roller tops, with a very low friction. Boxes, as the surface properties of a mesh are not used here, and
+           their own link, as the friction is the lower of the two surfaces' and the frame's link must keep its own. -->
+      <link name="rollers">
+        <collision name="track_00">
+          <pose>-0.0060 -0.5280 0.2449 0 0.05457 0</pose>
+          <geometry><box><size>1.3520 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_01">
+          <pose>-0.0060 -0.4110 0.2449 0 0.05457 0</pose>
+          <geometry><box><size>1.3520 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_02">
+          <pose>-0.0060 -0.2930 0.2449 0 0.05457 0</pose>
+          <geometry><box><size>1.3520 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_03">
+          <pose>-0.0060 -0.1760 0.2449 0 0.05457 0</pose>
+          <geometry><box><size>1.3520 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_04">
+          <pose>-0.0060 -0.0590 0.2449 0 0.05457 0</pose>
+          <geometry><box><size>1.3520 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_05">
+          <pose>-0.0060 0.0590 0.2449 0 0.05457 0</pose>
+          <geometry><box><size>1.3520 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_06">
+          <pose>-0.0060 0.2930 0.2449 0 0.05457 0</pose>
+          <geometry><box><size>1.3520 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_07">
+          <pose>-0.0060 0.4110 0.2449 0 0.05457 0</pose>
+          <geometry><box><size>1.3520 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_08">
+          <pose>-0.0060 0.5280 0.2449 0 0.05457 0</pose>
+          <geometry><box><size>1.3520 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_09">
+          <pose>-0.0065 -0.5900 0.7472 0 0.08745 0</pose>
+          <geometry><box><size>1.3522 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_10">
+          <pose>-0.0065 -0.0450 0.7472 0 0.08745 0</pose>
+          <geometry><box><size>1.3522 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_11">
+          <pose>-0.0065 0.0450 0.7472 0 0.08745 0</pose>
+          <geometry><box><size>1.3522 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_12">
+          <pose>-0.0065 0.5900 0.7472 0 0.08745 0</pose>
+          <geometry><box><size>1.3522 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_13">
+          <pose>-0.0865 -0.5900 1.1292 0 0.08761 0</pose>
+          <geometry><box><size>1.1916 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_14">
+          <pose>-0.0865 -0.0450 1.1292 0 0.08761 0</pose>
+          <geometry><box><size>1.1916 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_15">
+          <pose>-0.0865 0.0450 1.1292 0 0.08761 0</pose>
+          <geometry><box><size>1.1916 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_16">
+          <pose>-0.0865 0.5900 1.1292 0 0.08761 0</pose>
+          <geometry><box><size>1.1916 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_17">
+          <pose>-0.1860 -0.5900 1.5189 0 0.08758 0</pose>
+          <geometry><box><size>0.9918 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_18">
+          <pose>-0.1860 -0.0450 1.5189 0 0.08758 0</pose>
+          <geometry><box><size>0.9918 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_19">
+          <pose>-0.1860 0.0450 1.5189 0 0.08758 0</pose>
+          <geometry><box><size>0.9918 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+        <collision name="track_20">
+          <pose>-0.1860 0.5900 1.5189 0 0.08758 0</pose>
+          <geometry><box><size>0.9918 0.030 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.002</mu><mu2>0.002</mu2></ode></friction></surface>
+        </collision>
+      </link>
+    </model>
+
+    <!-- KLT box on the DXTR's rear deck, long side across the robot: the DXTR spawns at the origin, deck at
+         x = -0.27 m, z = 0.392 m (the PlaceOnRover skill's deck pose) -->
+    <model name="klt_box_rover">
+      <static>false</static>
+      <pose>-0.27 0 0.392 0 0 1.5708</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <light name="light_room" type="point">
+      <pose>0 0 6 0 0 0</pose>
+      <diffuse>0.5 0.5 0.5 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>15</range>
+        <constant>0.3</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <cast_shadows>false</cast_shadows>
+    </light>
+
+  </world>
+</sdf>
