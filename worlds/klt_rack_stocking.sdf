@@ -119,8 +119,8 @@
         </visual>
       </link>
     </model>
-    <!-- duatic_ai flow rack: its back, the high end of the lanes where boxes are loaded, faces the robot and its front
-         faces the north wall. The rack is centred on x = 1.435 m, the anchor of the shelf insertion tree. -->
+    <!-- Flow rack: its back, the high end of the lanes where boxes are loaded, faces the robot and its front
+         faces the north wall. -->
     <model name="shelf">
       <static>true</static>
       <pose>1.435 2.26 0 0 0 1.5708</pose>
@@ -131,7 +131,7 @@
         <collision name="frame">
           <geometry><mesh><uri>model://flow_rack/flow_rack_frame.glb</uri></mesh></geometry>
         </collision>
-        <!-- A stop at each lane end, as in the duatic_ai scene, so a box that rolls down a lane stays on the rack. -->
+        <!-- A stop at each lane end, so a box that rolls down a lane stays on the rack. -->
         <visual name="stop_L1">
           <pose>0.762 0 0.231 0 0 0</pose>
           <geometry><box><size>0.02 1.264 0.06</size></box></geometry>
@@ -282,7 +282,7 @@
     </model>
 
     <!-- KLT box on the DXTR's rear deck, long side across the robot: the DXTR spawns at the origin, deck at
-         x = -0.27 m, z = 0.392 m (the PlaceOnRover skill's deck pose) -->
+         x = -0.27 m, z = 0.392 m -->
     <model name="klt_box_rover">
       <static>false</static>
       <pose>-0.27 0 0.392 0 0 1.5708</pose>
