@@ -132,6 +132,13 @@ ros2 run duatic_gazebo start_sim.py --ros-args -p world:=warehouse -p headless:=
 - **bag_lifting**: Demo booth with a wall, pallet, table, and rice bags, used for pick/place demos
 - **bag_sorting**: Six bags on three tables, can be sorted onto the pallets
 - **bag_sorting_single**: One bag on the middle table, for general application testing
+- **klt_rack_stocking**: Walled 8 m x 6 m room with a roller flow rack at the north wall, its
+  loading end toward the room. The DXTR spawns at the origin with a KLT box on its rear deck
+- **klt_pallet_picking**: The `klt_rack_stocking` room with a 1.0 m x 1.2 m x 0.144 m pallet
+  1 m ahead of the origin, loaded with three layers of five blue KLT boxes each: three side by
+  side with the short side toward the robot, then two with the long side toward it. Two more
+  stacks are static blocks of the pallet's footprint and 0.975 m height, to the right
+  (y = -1.25 m, 0.05 m from the first pallet) and to the left (y = 1.45 m, 0.25 m from it)
 
 A world per scenario beats clearing objects at runtime: with the objects already in place,
 a fresh simulation is the reset. Occupancy maps live in `maps/`, one pair per world under

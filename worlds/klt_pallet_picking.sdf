@@ -1,0 +1,524 @@
+<?xml version="1.0"?>
+<sdf version="1.11">
+  <world name="klt_pallet_picking">
+
+    <scene>
+      <ambient>0.6 0.6 0.6 1</ambient>
+    </scene>
+
+    <physics name="2ms" type="Bullet">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>500</real_time_update_rate>
+    </physics>
+
+    <!-- Plugins-->
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"></plugin>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"></plugin>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"></plugin>
+    <plugin filename="gz-sim-contact-system" name="gz::sim::systems::Contact"></plugin>
+
+    <!-- Sensor Plugins-->
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"></plugin>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <!-- Floor: 8.4m x 6.4m (8m x 6m interior + wall thickness) -->
+    <model name="floor">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>8.4 6.4</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.55 0.55 0.55 1</ambient>
+            <diffuse>0.55 0.55 0.55 1</diffuse>
+            <specular>0.1 0.1 0.1 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Walls: 8m (x) x 6m (y) interior, 0.3m tall (5 cm above the DXTR lidars), 0.2m thick -->
+    <model name="wall_north">
+      <static>true</static>
+      <pose>0 3.1 0.15 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>8.4 0.2 0.3</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>8.4 0.2 0.3</size></box></geometry>
+          <material>
+            <ambient>0.85 0.85 0.85 1</ambient>
+            <diffuse>0.85 0.85 0.85 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_south">
+      <static>true</static>
+      <pose>0 -3.1 0.15 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>8.4 0.2 0.3</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>8.4 0.2 0.3</size></box></geometry>
+          <material>
+            <ambient>0.85 0.85 0.85 1</ambient>
+            <diffuse>0.85 0.85 0.85 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_east">
+      <static>true</static>
+      <pose>4.1 0 0.15 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.2 6.0 0.3</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.2 6.0 0.3</size></box></geometry>
+          <material>
+            <ambient>0.85 0.85 0.85 1</ambient>
+            <diffuse>0.85 0.85 0.85 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_west">
+      <static>true</static>
+      <pose>-4.1 0 0.15 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.2 6.0 0.3</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.2 6.0 0.3</size></box></geometry>
+          <material>
+            <ambient>0.85 0.85 0.85 1</ambient>
+            <diffuse>0.85 0.85 0.85 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <!-- Pallet, 1.0 m (x) x 1.2 m (y) x 0.144 m, centred under the box layout. The mesh origin is on the pallet top, hence z = 0.144 m. The DXTR spawns at the origin facing +x. -->
+    <model name="pallet">
+      <static>true</static>
+      <pose>1.49425 0 0.144 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry><mesh><uri>model://pallet/pallet.glb</uri><scale>0.00125 0.001 0.001</scale></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://pallet/pallet.glb</uri><scale>0.00125 0.001 0.001</scale></mesh></geometry>
+        </collision>
+        <!-- Solid slab over the 22 mm top deck, so the surface has no gaps between the boards; 0.5 mm proud to avoid z-fighting. -->
+        <visual name="deck">
+          <pose>0 0 -0.01075 0 0 0</pose>
+          <geometry><box><size>1.0 1.2 0.0225</size></box></geometry>
+          <material><ambient>0.75 0.6 0.42 1</ambient><diffuse>0.75 0.6 0.42 1</diffuse></material>
+        </visual>
+        <collision name="deck">
+          <pose>0 0 -0.01075 0 0 0</pose>
+          <geometry><box><size>1.0 1.2 0.0225</size></box></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <!-- Layer on the pallet, front face of the stack at x = 1.0 m. Near row: three boxes side by side, short side toward the
+         robot. Far row: two boxes, long side toward the robot. A box is 0.593 x 0.393 m with its origin on its base, which
+         rests on the pallet top at z = 0.144 m. -->
+    <model name="klt_box_near_left">
+      <static>false</static>
+      <pose>1.2965 0.3955 0.145 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="klt_box_near_middle">
+      <static>false</static>
+      <pose>1.2965 0 0.145 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="klt_box_near_right">
+      <static>false</static>
+      <pose>1.2965 -0.3955 0.145 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="klt_box_far_left">
+      <static>false</static>
+      <pose>1.792 0.29775 0.145 0 0 1.5708</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="klt_box_far_right">
+      <static>false</static>
+      <pose>1.792 -0.29775 0.145 0 0 1.5708</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <!-- Second and third layer, stacked in the same pattern as the first. A box is 0.276 m tall. -->
+    <model name="klt_box_L2_near_left">
+      <static>false</static>
+      <pose>1.2965 0.3955 0.422 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="klt_box_L2_near_middle">
+      <static>false</static>
+      <pose>1.2965 0 0.422 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="klt_box_L2_near_right">
+      <static>false</static>
+      <pose>1.2965 -0.3955 0.422 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="klt_box_L2_far_left">
+      <static>false</static>
+      <pose>1.792 0.29775 0.422 0 0 1.5708</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="klt_box_L2_far_right">
+      <static>false</static>
+      <pose>1.792 -0.29775 0.422 0 0 1.5708</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="klt_box_L3_near_left">
+      <static>false</static>
+      <pose>1.2965 0.3955 0.699 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="klt_box_L3_near_middle">
+      <static>false</static>
+      <pose>1.2965 0 0.699 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="klt_box_L3_near_right">
+      <static>false</static>
+      <pose>1.2965 -0.3955 0.699 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="klt_box_L3_far_left">
+      <static>false</static>
+      <pose>1.792 0.29775 0.699 0 0 1.5708</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="klt_box_L3_far_right">
+      <static>false</static>
+      <pose>1.792 -0.29775 0.699 0 0 1.5708</pose>
+      <link name="link">
+        <inertial>
+          <pose>0 0 0.138 0 0 0</pose>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.0190</ixx>
+            <iyy>0.0360</iyy>
+            <izz>0.0430</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </visual>
+        <collision name="collision">
+          <geometry><mesh><uri>model://klt_box_big/klt_box_big.glb</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <!-- Right stack as one block, the footprint of the pallet and the height of its three layers, centred at y = -1.25 m: 0.05 m between the pallets. -->
+    <model name="stack_right">
+      <static>true</static>
+      <pose>1.49425 -1.25 0.4875 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry><box><size>1.0 1.2 0.975</size></box></geometry>
+          <material><ambient>0.0 0.3 0.6 1</ambient><diffuse>0.0 0.3 0.6 1</diffuse></material>
+        </visual>
+        <collision name="collision">
+          <geometry><box><size>1.0 1.2 0.975</size></box></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <!-- Left stack as one block, the footprint of the pallet and the height of its three layers, centred at y = 1.45 m: 0.25 m between the pallets. -->
+    <model name="stack_left">
+      <static>true</static>
+      <pose>1.49425 1.45 0.4875 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry><box><size>1.0 1.2 0.975</size></box></geometry>
+          <material><ambient>0.0 0.3 0.6 1</ambient><diffuse>0.0 0.3 0.6 1</diffuse></material>
+        </visual>
+        <collision name="collision">
+          <geometry><box><size>1.0 1.2 0.975</size></box></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <light name="light_room" type="point">
+      <pose>0 0 6 0 0 0</pose>
+      <diffuse>0.5 0.5 0.5 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>15</range>
+        <constant>0.3</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <cast_shadows>false</cast_shadows>
+    </light>
+
+  </world>
+</sdf>
