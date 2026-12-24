@@ -132,7 +132,16 @@ def launch_setup(context, *args, **kwargs):
         ],
     )
 
-    return [gz_resource_path, gz_plugin_path, gazebo, clock_bridge, unpause]
+    # The world as markers and poses, for viewers other than Gazebo's own window
+    world_view = Node(
+        package="duatic_gazebo",
+        executable="world_view_node",
+        name="world_view",
+        output="screen",
+        parameters=[{"world": LaunchConfiguration("world")}],
+    )
+
+    return [gz_resource_path, gz_plugin_path, gazebo, clock_bridge, unpause, world_view]
 
 
 def generate_launch_description():
