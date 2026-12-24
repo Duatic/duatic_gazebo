@@ -15,7 +15,9 @@ find_package(gz_msgs_vendor REQUIRED)
 find_package(gz-msgs REQUIRED)
 find_package(duatic_helper_msgs REQUIRED)
 find_package(tf2 REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(tf2_msgs REQUIRED)
+find_package(urdf REQUIRED)
 find_package(visualization_msgs REQUIRED)
 
 add_executable(sim_scene_node src/sim_scene_node.cpp)
@@ -32,7 +34,9 @@ target_link_libraries(world_view_node
   gz-transport::core
   gz-msgs::core
   tf2::tf2
+  ${std_msgs_TARGETS}
   ${tf2_msgs_TARGETS}
+  urdf::urdf
   ${visualization_msgs_TARGETS}
 )
 

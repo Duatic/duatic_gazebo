@@ -23,10 +23,13 @@
  */
 
 #include <chrono>
+#include <cstdlib>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -37,14 +40,17 @@
 
 #include <rclcpp/rclcpp.hpp>
 #include <tf2/LinearMath/Transform.hpp>
+#include <urdf/model.h>
 
+#include "std_msgs/msg/string.hpp"
 #include "tf2_msgs/msg/tf_message.hpp"
 #include "visualization_msgs/msg/marker_array.hpp"
 
 namespace
 {
 constexpr unsigned int kGzTimeoutMs = 2000;
-constexpr int kFewestRobotLinks = 5;
+// A prop of one link may share its name with a link of the robot
+constexpr int kFewestRobotLinks = 2;
 constexpr char kWorldFrame[] = "world";
 constexpr char kRobotFrame[] = "robot";
 
@@ -59,9 +65,29 @@ tf2::Transform toTransform(const gz::msgs::Pose & pose)
   return tf2::Transform(rotation, tf2::Vector3(p.x(), p.y(), p.z()));
 }
 
-/** "/ws/share/<package>/<path>" as "package://<package>/<path>", empty for a file outside any package. */
-std::string packageUri(const std::string & file)
+/** The file behind a "model://" URI, as Gazebo finds it. Anything else as it is. */
+std::string resolveModelUri(const std::string & uri)
 {
+  const std::string scheme = "model://";
+  const char * paths = std::getenv("GZ_SIM_RESOURCE_PATH");
+  if (uri.rfind(scheme, 0) != 0 || paths == nullptr) {
+    return uri;
+  }
+  std::istringstream directories(paths);
+  std::string directory;
+  while (std::getline(directories, directory, ':')) {
+    const auto file = directory + "/" + uri.substr(scheme.size());
+    if (!directory.empty() && std::filesystem::exists(file)) {
+      return file;
+    }
+  }
+  return uri;
+}
+
+/** "/ws/share/<package>/<path>" as "package://<package>/<path>", empty for a file outside any package. */
+std::string packageUri(const std::string & uri)
+{
+  const auto file = resolveModelUri(uri);
   if (file.rfind("package://", 0) == 0) {
     return file;
   }
@@ -75,7 +101,9 @@ std::string packageUri(const std::string & file)
  *
  *  ~/scene (latched) holds one marker per visual. A model that moves has its markers in a frame
  *  named after it, any other in "world". ~/poses holds where the moving models and the robot are
- *  in "world". The robot itself is left out of the scene, a viewer draws it from its description. */
+ *  in "world". The robot itself, known by the links in its description, is left out of the scene,
+ *  a viewer draws it from that description. A DELETE marker named "skipped" counts in its id the
+ *  visuals that could not be sent. */
 class WorldViewNode : public rclcpp::Node
 {
 public:
@@ -95,6 +123,19 @@ public:
         fresh_ = true;
       };
     gz_.Subscribe("/world/" + world_ + "/dynamic_pose/info", on_poses);
+
+    description_sub_ = create_subscription<std_msgs::msg::String>(
+      "robot_description", rclcpp::QoS(1).transient_local(),
+      [this](const std_msgs::msg::String & msg) {
+        urdf::Model model;
+        if (!model.initString(msg.data)) {
+          return;
+        }
+        robot_links_.clear();
+        for (const auto & link : model.links_) {
+          robot_links_.insert(link.first);
+        }
+      });
 
     // Wall timers: a paused simulation is still worth looking at.
     scene_timer_ = create_wall_timer(std::chrono::seconds(2), [this]() {publishScene();});
@@ -124,22 +165,17 @@ private:
     }
 
     std::string robot;
-    // A robot has many links, so a door or a shelf of a few is not taken for it before it spawns
-    int most_links = kFewestRobotLinks - 1;
-    for (const auto & model : scene.model()) {
-      if (model.link_size() > most_links) {
-        most_links = model.link_size();
-        robot = model.name();
-      }
-    }
-
     visualization_msgs::msg::MarkerArray markers;
     visualization_msgs::msg::Marker clear;
     clear.action = visualization_msgs::msg::Marker::DELETEALL;
     markers.markers.push_back(clear);
     std::map<unsigned int, std::string> moving;
+    skipped_ = 0;
     for (const auto & model : scene.model()) {
-      if (model.name() == robot) {
+      if (isRobot(model)) {
+        if (robot.empty()) {
+          robot = model.name();
+        }
         continue;
       }
       const bool moves = posed.count(model.id()) > 0;
@@ -148,6 +184,11 @@ private:
       }
       addModel(model, moves, markers);
     }
+    visualization_msgs::msg::Marker skipped;
+    skipped.ns = "skipped";
+    skipped.id = skipped_;
+    skipped.action = visualization_msgs::msg::Marker::DELETE;
+    markers.markers.push_back(skipped);
 
     {
       std::lock_guard<std::mutex> lock(mutex_);
@@ -158,6 +199,19 @@ private:
       scene_ = markers;
       scene_pub_->publish(markers);
     }
+  }
+
+  bool isRobot(const gz::msgs::Model & model) const
+  {
+    if (model.link_size() < kFewestRobotLinks) {
+      return false;
+    }
+    for (const auto & link : model.link()) {
+      if (robot_links_.count(link.name()) == 0) {
+        return false;
+      }
+    }
+    return true;
   }
 
   void addModel(
@@ -179,6 +233,10 @@ private:
       for (const auto & visual : link.visual()) {
         visualization_msgs::msg::Marker marker;
         if (!shape(visual.geometry(), marker)) {
+          // A ground plane is left out on purpose
+          if (visual.geometry().type() != gz::msgs::Geometry::PLANE) {
+            ++skipped_;
+          }
           continue;
         }
         marker.header.frame_id = moves ? owner : std::string(kWorldFrame);
@@ -192,13 +250,21 @@ private:
         marker.pose.orientation.y = pose.getRotation().y();
         marker.pose.orientation.z = pose.getRotation().z();
         marker.pose.orientation.w = pose.getRotation().w();
+        const auto & color = visual.material().diffuse();
+        const bool painted = visual.has_material() && visual.material().has_diffuse() &&
+          !visual.material().has_pbr();
         if (marker.type != visualization_msgs::msg::Marker::MESH_RESOURCE) {
-          const auto & color = visual.material().diffuse();
-          const bool painted = visual.has_material() && visual.material().has_diffuse();
           marker.color.r = painted ? color.r() : 0.7;
           marker.color.g = painted ? color.g() : 0.7;
           marker.color.b = painted ? color.b() : 0.7;
           marker.color.a = painted ? color.a() : 1.0;
+        } else if (painted) {
+          // A material in the world file overrides the one in the mesh file
+          marker.mesh_use_embedded_materials = false;
+          marker.color.r = color.r();
+          marker.color.g = color.g();
+          marker.color.b = color.b();
+          marker.color.a = color.a();
         }
         out.markers.push_back(marker);
       }
@@ -287,7 +353,6 @@ private:
   }
 
   std::string world_;
-  gz::transport::Node gz_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr scene_pub_;
   rclcpp::Publisher<tf2_msgs::msg::TFMessage>::SharedPtr pose_pub_;
   rclcpp::TimerBase::SharedPtr scene_timer_;
@@ -300,6 +365,12 @@ private:
   bool received_{false};
   std::map<unsigned int, std::string> moving_;
   std::string robot_;
+  std::set<std::string> robot_links_;
+  int skipped_{0};
+  rclcpp::Subscription<std_msgs::msg::String>::SharedPtr description_sub_;
+
+  // Last, so it stops calling back before anything its callback uses is destroyed
+  gz::transport::Node gz_;
 };
 
 int main(int argc, char ** argv)

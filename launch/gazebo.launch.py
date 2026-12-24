@@ -139,6 +139,9 @@ def launch_setup(context, *args, **kwargs):
         name="world_view",
         output="screen",
         parameters=[{"world": LaunchConfiguration("world")}],
+        remappings=[
+            ("robot_description", [LaunchConfiguration("namespace"), "/robot_description"])
+        ],
     )
 
     return [gz_resource_path, gz_plugin_path, gazebo, clock_bridge, unpause, world_view]

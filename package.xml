@@ -16,7 +16,9 @@
   <depend>rclcpp</depend>
   <depend>rclpy</depend>
   <depend>tf2</depend>
+  <depend>std_msgs</depend>
   <depend>tf2_msgs</depend>
+  <depend>urdf</depend>
   <depend>visualization_msgs</depend>
 
   <exec_depend>controller_manager_msgs</exec_depend>
