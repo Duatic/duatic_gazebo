@@ -103,6 +103,16 @@ ROS 2 node that manages the simulation Docker container lifecycle.
 ros2 run duatic_gazebo start_sim.py --ros-args -p world:=warehouse -p headless:=false
 ```
 
+### world_view_node
+
+Publishes what the running world looks like, so it can be seen without Gazebo's window. Started by
+`gazebo.launch.py`.
+
+- `~/scene` (`visualization_msgs/MarkerArray`, latched): one marker per visual. The robot, known by
+  the links in `robot_description`, is left out. Ground planes are not sent. Unsupported shapes and
+  meshes outside a ROS package are counted in a `DELETE` marker named `skipped`.
+- `~/poses` (`tf2_msgs/TFMessage`, 10 Hz): the moving models and the robot, in the world frame.
+
 ## Parameters
 
 ### gazebo.launch.py

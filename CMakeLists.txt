@@ -14,6 +14,11 @@ find_package(gz-transport REQUIRED)
 find_package(gz_msgs_vendor REQUIRED)
 find_package(gz-msgs REQUIRED)
 find_package(duatic_helper_msgs REQUIRED)
+find_package(tf2 REQUIRED)
+find_package(std_msgs REQUIRED)
+find_package(tf2_msgs REQUIRED)
+find_package(urdf REQUIRED)
+find_package(visualization_msgs REQUIRED)
 
 add_executable(sim_scene_node src/sim_scene_node.cpp)
 target_link_libraries(sim_scene_node
@@ -23,7 +28,19 @@ target_link_libraries(sim_scene_node
   ${duatic_helper_msgs_TARGETS}
 )
 
-install(TARGETS sim_scene_node DESTINATION lib/${PROJECT_NAME})
+add_executable(world_view_node src/world_view_node.cpp)
+target_link_libraries(world_view_node
+  rclcpp::rclcpp
+  gz-transport::core
+  gz-msgs::core
+  tf2::tf2
+  ${std_msgs_TARGETS}
+  ${tf2_msgs_TARGETS}
+  urdf::urdf
+  ${visualization_msgs_TARGETS}
+)
+
+install(TARGETS sim_scene_node world_view_node DESTINATION lib/${PROJECT_NAME})
 
 # Install the python module "duatic_gazebo"
 ament_python_install_package(${PROJECT_NAME})

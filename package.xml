@@ -15,6 +15,11 @@
   <depend>gz_transport_vendor</depend>
   <depend>rclcpp</depend>
   <depend>rclpy</depend>
+  <depend>tf2</depend>
+  <depend>std_msgs</depend>
+  <depend>tf2_msgs</depend>
+  <depend>urdf</depend>
+  <depend>visualization_msgs</depend>
 
   <exec_depend>controller_manager_msgs</exec_depend>
   <exec_depend>gz_ros2_control</exec_depend>
