@@ -132,7 +132,16 @@ def launch_setup(context, *args, **kwargs):
         ],
     )
 
-    return [gz_resource_path, gz_plugin_path, gazebo, clock_bridge, unpause]
+    # Exits at once in a world without grabbable models
+    swap = Node(
+        package="duatic_gazebo",
+        executable="swap_on_approach.py",
+        name="swap_on_approach",
+        output="screen",
+        parameters=[{"world": LaunchConfiguration("world"), "use_sim_time": False}],
+    )
+
+    return [gz_resource_path, gz_plugin_path, gazebo, clock_bridge, unpause, swap]
 
 
 def generate_launch_description():
