@@ -156,6 +156,27 @@ the far side of closed walls stay free (default spawn point is the world origin,
 python3 scripts/sdf_to_map.py worlds/warehouse.sdf
 ```
 
+## Grabbable Models
+
+Stacked dynamic models slow the simulation down. A world can instead hold them static and let
+`swap_on_approach.py` make each one dynamic when a gripper comes near. Only a model with no other
+grabbable resting on it is swapped, and it stays dynamic afterwards. A grabbable is a direct child
+of the world, with box collisions, links at its origin and poses without attributes.
+
+```xml
+<sdf version="1.9" xmlns:duatic="http://duatic.com/sdf">
+  ...
+  <model name="crate_1">
+    <static>true</static>
+    <duatic:grabbable/>
+    ...
+  </model>
+```
+
+The model needs its inertial and box collisions. `gazebo.launch.py` starts the node, which exits in a
+world without grabbable models. Its node parameters are `gripper_links` (regex on link names, default
+`(wrist_2|gripper)`) and `reach` (metres from a gripper link to the model, default 0.35).
+
 ## Assets
 
 ### AWS RoboMaker Models
