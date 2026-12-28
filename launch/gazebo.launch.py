@@ -23,7 +23,6 @@
 
 import os
 
-from ament_index_python.packages import get_packages_with_prefixes
 
 from launch import LaunchDescription
 from launch.actions import (
@@ -38,28 +37,15 @@ from launch.substitutions import FindExecutable, LaunchConfiguration
 
 from launch_ros.actions import Node
 
-from duatic_gazebo.utils import join_env_paths
+from duatic_gazebo.utils import gz_resource_paths, join_env_paths
 
 
 def launch_setup(context, *args, **kwargs):
     # Packages Directories
     gz_extra_paths = LaunchConfiguration("gz_models_path").perform(context)
 
-    # Expand Gazebo resource path
-    gz_pkg_paths = []
-    for pkg_name, pkg_prefix in get_packages_with_prefixes().items():
-        # We could add all of these, but for readability, only
-        #   add the existing ones and do not clutter the path
-        pkg_share_dir = os.path.join(pkg_prefix, "share")
-        if not os.path.isdir(pkg_share_dir):
-            continue  # micro-optimization
-        if pkg_share_dir not in gz_pkg_paths:
-            gz_pkg_paths.append(pkg_share_dir)
-
-        for subdir in ["worlds", "models"]:
-            subdir_path = os.path.join(pkg_share_dir, pkg_name, subdir)
-            if os.path.isdir(subdir_path) and subdir_path not in gz_pkg_paths:
-                gz_pkg_paths.append(subdir_path)
+    # The share directory of every installed package, and its worlds and models
+    gz_pkg_paths = gz_resource_paths()
 
     gz_resource_path = AppendEnvironmentVariable(
         name="GZ_SIM_RESOURCE_PATH",

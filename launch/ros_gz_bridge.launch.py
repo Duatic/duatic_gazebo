@@ -26,9 +26,9 @@ from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-import tempfile
 import xml.etree.ElementTree as ET
-import yaml
+
+from duatic_gazebo.utils import split_bridge_params
 
 ARGUMENTS = [
     DeclareLaunchArgument(
@@ -64,63 +64,6 @@ def extract_robot_name_from_urdf(urdf_file_path):
     except Exception as e:
         print(f"[ros_gz_bridge] Warning: Could not extract robot name from URDF: {e}")
         return None
-
-
-def split_bridge_params(robot_model_name, world, config_file):
-    """Reads the config file, replaces placeholders, and splits the configuration."""
-    with open(config_file) as f:
-        content = f.read()
-
-    # Replace placeholders
-    content = content.replace("<world_namespace>", world)
-    model_name = robot_model_name if robot_model_name else "default_robot"
-    content = content.replace("<robot_namespace>", model_name)
-
-    # Parse the YAML configuration
-    config_data = yaml.safe_load(content)
-
-    standard_configs = []
-    image_topics = []
-    image_remappings = []
-
-    # Common image_transport suffixes that get automatically appended
-    image_transport_suffixes = [
-        "",  # The base raw topic
-        "/compressed",
-        "/compressedDepth",
-        "/theora",
-        "/zstd",
-    ]
-
-    if config_data:
-        for entry in config_data:
-            if entry.get("ros_type_name") == "sensor_msgs/msg/ImageCompressed":
-                gz_topic = entry.get("gz_topic_name", "").strip()
-                ros_topic = entry.get("ros_topic_name", "").strip()
-
-                # Force absolute path
-                if not ros_topic.startswith("/"):
-                    ros_topic = "/" + ros_topic
-
-                image_topics.append(gz_topic)
-
-                # Generate remapping rules for the base topic AND all compression plugins
-                if gz_topic != ros_topic:
-                    for suffix in image_transport_suffixes:
-                        gz_subtopic = f"{gz_topic}{suffix}"
-                        ros_subtopic = f"{ros_topic}{suffix}"
-                        image_remappings.append((gz_subtopic, ros_subtopic))
-            else:
-                standard_configs.append(entry)
-
-    standard_yaml_path = None
-    if standard_configs:
-        tmp_file = tempfile.NamedTemporaryFile(delete=False, suffix=".yaml", mode="w")
-        yaml.dump(standard_configs, tmp_file)
-        tmp_file.close()
-        standard_yaml_path = tmp_file.name
-
-    return standard_yaml_path, image_topics, image_remappings
 
 
 def launch_setup(context, *args, **kwargs):
