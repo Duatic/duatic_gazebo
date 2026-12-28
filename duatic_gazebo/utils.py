@@ -30,3 +30,41 @@ def join_env_paths(*paths: str) -> str:
     out empty strings and stripping leading/trailing os.pathsep characters.
     """
     return os.pathsep.join(filter(None, [path.strip(os.pathsep) for path in paths]))
+
+
+def gz_resource_paths() -> list[str]:
+    """
+    Return the share directory of every installed package, and the worlds and models directories it has.
+
+    Gazebo resolves model:// and package:// URIs through these, as GZ_SIM_RESOURCE_PATH.
+    """
+    from ament_index_python.packages import get_packages_with_prefixes
+
+    paths = []
+    for name, prefix in get_packages_with_prefixes().items():
+        share = os.path.join(prefix, "share")
+        if not os.path.isdir(share):
+            continue
+        if share not in paths:
+            paths.append(share)
+        for subdir in ["worlds", "models"]:
+            path = os.path.join(share, name, subdir)
+            if os.path.isdir(path) and path not in paths:
+                paths.append(path)
+    return paths
+
+
+def find_world(world: str, paths: list[str]) -> str | None:
+    """
+    Return the SDF file of a world: a path to one, or the name of one in the given directories.
+
+    The name may leave out '.sdf'. Returns None when no such file exists.
+    """
+    if os.path.isfile(world):
+        return os.path.abspath(world)
+    name = world if world.endswith(".sdf") else world + ".sdf"
+    for path in paths:
+        candidate = os.path.join(path, name)
+        if os.path.isfile(candidate):
+            return candidate
+    return None

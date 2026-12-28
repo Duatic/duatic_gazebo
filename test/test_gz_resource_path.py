@@ -24,7 +24,7 @@
 from itertools import product
 import os
 
-from duatic_gazebo.utils import join_env_paths
+from duatic_gazebo.utils import find_world, join_env_paths
 
 
 def test_join_env_paths():
@@ -37,3 +37,13 @@ def test_join_env_paths():
         assert all(
             [len(entry) in [0, 2] for entry in joined.split(os.pathsep)]
         ), f"entries not separated by '{os.pathsep}' for {context}"
+
+
+def test_find_world(tmp_path):
+    worlds = tmp_path / "worlds"
+    worlds.mkdir()
+    (worlds / "office.sdf").write_text("<sdf/>")
+    assert find_world("office", [str(tmp_path), str(worlds)]) == str(worlds / "office.sdf")
+    assert find_world("office.sdf", [str(worlds)]) == str(worlds / "office.sdf")
+    assert find_world(str(worlds / "office.sdf"), []) == str(worlds / "office.sdf")
+    assert find_world("warehouse", [str(worlds)]) is None
