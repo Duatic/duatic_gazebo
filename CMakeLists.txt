@@ -41,6 +41,7 @@ install(DIRECTORY
 
 # Install scripts as executables
 install(PROGRAMS
+  scripts/gz_bridge.py
   scripts/gz_server.py
   scripts/start_sim.py
   scripts/unpause_sim.py

@@ -24,7 +24,7 @@
 from itertools import product
 import os
 
-from duatic_gazebo.utils import find_world, join_env_paths
+from duatic_gazebo.utils import find_world, join_env_paths, split_bridge_params
 
 
 def test_join_env_paths():
@@ -47,3 +47,27 @@ def test_find_world(tmp_path):
     assert find_world("office.sdf", [str(worlds)]) == str(worlds / "office.sdf")
     assert find_world(str(worlds / "office.sdf"), []) == str(worlds / "office.sdf")
     assert find_world("warehouse", [str(worlds)]) is None
+
+
+def test_split_bridge_params(tmp_path):
+    config = tmp_path / "bridge.yaml"
+    config.write_text(
+        """
+- ros_topic_name: scan
+  gz_topic_name: /world/<world_namespace>/model/<robot_namespace>/scan
+  ros_type_name: sensor_msgs/msg/LaserScan
+  gz_type_name: gz.msgs.LaserScan
+  direction: GZ_TO_ROS
+- ros_topic_name: camera/image
+  gz_topic_name: /world/<world_namespace>/model/<robot_namespace>/image
+  ros_type_name: sensor_msgs/msg/ImageCompressed
+  gz_type_name: gz.msgs.Image
+  direction: GZ_TO_ROS
+"""
+    )
+    params_file, image_topics, remappings = split_bridge_params("rover", "office", str(config))
+    with open(params_file) as standard:
+        assert "/world/office/model/rover/scan" in standard.read()
+    assert image_topics == ["/world/office/model/rover/image"]
+    assert ("/world/office/model/rover/image", "/camera/image") in remappings
+    assert ("/world/office/model/rover/image/compressed", "/camera/image/compressed") in remappings
