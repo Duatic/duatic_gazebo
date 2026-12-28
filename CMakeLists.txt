@@ -42,6 +42,7 @@ install(DIRECTORY
 # Install scripts as executables
 install(PROGRAMS
   scripts/gz_bridge.py
+  scripts/gz_gui.py
   scripts/gz_server.py
   scripts/simulation_state.py
   scripts/start_sim.py

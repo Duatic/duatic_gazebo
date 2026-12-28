@@ -84,6 +84,9 @@ starts unpaused.
 # Server, with a world by name or by path
 ros2 run duatic_gazebo gz_server.py warehouse
 
+# GUI of the server on this machine, where the gz command is installed
+ros2 run duatic_gazebo gz_gui.py
+
 # Bridges of a robot's config file: every topic but images, then the images
 ros2 run duatic_gazebo gz_bridge.py /path/to/bridge_config.yaml warehouse robot1
 ros2 run duatic_gazebo gz_bridge.py /path/to/bridge_config.yaml warehouse robot1 --images
