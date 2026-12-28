@@ -74,6 +74,21 @@ ros2 launch duatic_gazebo ros_gz_bridge.launch.py \
   config_file:=/path/to/bridge_config.yaml
 ```
 
+### Without a Launch File
+
+`gz_server.py` and `gz_bridge.py` start the server and the bridges as single executables, with the
+same resource paths and bridge config as the launch files. The server runs headless and the world
+starts unpaused.
+
+```bash
+# Server, with a world by name or by path
+ros2 run duatic_gazebo gz_server.py warehouse
+
+# Bridges of a robot's config file: every topic but images, then the images
+ros2 run duatic_gazebo gz_bridge.py /path/to/bridge_config.yaml warehouse robot1
+ros2 run duatic_gazebo gz_bridge.py /path/to/bridge_config.yaml warehouse robot1 --images
+```
+
 ## Launch Files
 
 | File | Description |
