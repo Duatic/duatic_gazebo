@@ -43,6 +43,7 @@ install(DIRECTORY
 install(PROGRAMS
   scripts/gz_bridge.py
   scripts/gz_server.py
+  scripts/simulation_state.py
   scripts/start_sim.py
   scripts/unpause_sim.py
   DESTINATION lib/${PROJECT_NAME}/

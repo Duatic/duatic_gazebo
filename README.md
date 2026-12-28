@@ -89,6 +89,15 @@ ros2 run duatic_gazebo gz_bridge.py /path/to/bridge_config.yaml warehouse robot1
 ros2 run duatic_gazebo gz_bridge.py /path/to/bridge_config.yaml warehouse robot1 --images
 ```
 
+`simulation_state.py` pauses the server's simulation or lets it play, through its `simulation_interfaces`
+service. With `--wait-hardware` it first waits until the named hardware components of the controller manager
+are active, or all of them when none is named, so a robot's joints are held before physics runs.
+
+```bash
+ros2 run duatic_gazebo simulation_state.py paused
+ros2 run duatic_gazebo simulation_state.py playing --wait-hardware
+```
+
 ## Launch Files
 
 | File | Description |
